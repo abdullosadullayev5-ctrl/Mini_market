@@ -1,0 +1,36 @@
+import { useState } from "react";
+import type { Product } from "../types";
+import { fmt } from "../format";
+
+type Props = {
+  product: Product;
+  qty: number;
+  onAdd: (product: Product) => void;
+};
+
+export default function ProductCard({ product, qty, onAdd }: Props) {
+  const photo = product.image;
+  const [broken, setBroken] = useState(false);
+
+  return (
+    <button className={`product-card${qty > 0 ? " is-active" : ""}`} onClick={() => onAdd(product)}>
+      {qty > 0 && <span className="product-badge">{qty}</span>}
+      <span className="product-photo">
+        {photo && !broken ? (
+          <img src={photo} alt={product.name} loading="lazy" onError={() => setBroken(true)} />
+        ) : (
+          <span className="product-emoji" aria-hidden>
+            {product.emoji}
+          </span>
+        )}
+        <span className="product-unit-tag">{product.unit === "kg" ? "1 kg" : product.unit}</span>
+      </span>
+      <span className="product-name">{product.name}</span>
+      <span className="product-meta">
+        <span className="product-price">{fmt(product.price)}</span>
+        <span className="product-unit">so'm / {product.unit}</span>
+      </span>
+      <span className="product-barcode">{product.barcode}</span>
+    </button>
+  );
+}
