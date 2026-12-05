@@ -11,6 +11,11 @@ export async function savePrice(id: string, price: number) {
   await writeFields(id, { price });
 }
 
+/** Ixtiyoriy maydonlarni Firebase'ga yozadi */
+export async function saveFields(id: string, data: Record<string, unknown>) {
+  await writeFields(id, data as Partial<ProductOverride>);
+}
+
 /** Telefonda olingan katta rasmni kassa uchun ixcham JPEG qiladi */
 async function compress(file: File) {
   const url = URL.createObjectURL(file);
@@ -63,19 +68,28 @@ async function uploadToStorage(id: string, blob: Blob) {
 }
 
 /**
- * Rasmni saqlaydi: avval Storage, u ishlamasa rasm bazaning o'ziga yoziladi,
- * shunda admin panel Firebase sozlamalari to'liq bo'lmasa ham ishlaydi.
+ * Rasmni tayyorlab, Storage (yoki fallback sifatida data URL) manzilini qaytaradi.
+ * Bitta rasm fayli uchun ishlatiladi (5 tagacha).
  */
-export async function saveImage(id: string, file: File) {
+export async function uploadImage(id: string, file: File): Promise<string> {
   const { dataUrl, blob } = await compress(file);
-  let stored: string | null = null;
   try {
-    stored = await uploadToStorage(id, blob);
+    return await uploadToStorage(id, blob);
   } catch {
-    stored = null;
+    return dataUrl;
   }
-  await writeFields(id, { image: stored ?? dataUrl });
-  return stored ? ("storage" as const) : ("database" as const);
+}
+
+/** Bir nechta rasm manzillarini Firebase'ga yozadi (image = birinchi rasm) */
+export async function saveImages(id: string, images: string[]) {
+  await writeFields(id, { images, image: images[0] ?? null });
+}
+
+/** Orqaga moslik: bitta rasmni saqlaydi */
+export async function saveImage(id: string, file: File) {
+  const url = await uploadImage(id, file);
+  await writeFields(id, { image: url, images: [url] });
+  return "storage" as const;
 }
 
 export function describeError(e: unknown) {

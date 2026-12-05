@@ -8,6 +8,8 @@ export type Product = {
   barcode: string;
   /** Firebase'dagi rasm yoki standart packshot manzili */
   image?: string;
+  /** Mahsulot rasmlari (5 tagacha) */
+  images?: string[];
 };
 
 export type CartLine = {

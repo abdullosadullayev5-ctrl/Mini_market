@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
-import { PRODUCTS } from "./data";
+import { PRODUCTS, CATEGORIES } from "./data";
 import { PRODUCT_IMAGES } from "./productImages";
 import type { Product } from "./types";
 
@@ -7,6 +7,12 @@ import type { Product } from "./types";
 export type ProductOverride = {
   price?: number;
   image?: string;
+  images?: string[];
+  name?: string;
+  category?: string;
+  unit?: string;
+  emoji?: string;
+  barcode?: string;
 };
 
 export type SyncState = "connecting" | "ready" | "error";
@@ -54,16 +60,48 @@ export function useProducts() {
     };
   }, []);
 
-  const products = useMemo<Product[]>(
-    () =>
-      PRODUCTS.map((p) => {
-        const override = overrides[p.id];
-        const price =
-          typeof override?.price === "number" && override.price > 0 ? override.price : p.price;
-        return { ...p, price, image: override?.image || PRODUCT_IMAGES[p.id] };
-      }),
-    [overrides]
-  );
+  const products = useMemo<Product[]>(() => {
+    const baseMap = new Map(PRODUCTS.map((p) => [p.id, p]));
+    const result: Product[] = PRODUCTS.map((p) => {
+      const override = overrides[p.id];
+      if (!override) {
+        return { ...p, image: PRODUCT_IMAGES[p.id] };
+      }
+      const price =
+        typeof override.price === "number" && override.price > 0 ? override.price : p.price;
+      const images = override.images && override.images.length ? override.images : undefined;
+      return {
+        ...p,
+        name: override.name || p.name,
+        price,
+        category: override.category || p.category,
+        unit: override.unit || p.unit,
+        emoji: override.emoji || p.emoji,
+        barcode: override.barcode || p.barcode,
+        image: (images && images[0]) || override.image || PRODUCT_IMAGES[p.id],
+        images,
+      };
+    });
+
+    // Yangi qo'shilgan mahsulotlar (base ro'yxatda yo'q)
+    for (const [id, override] of Object.entries(overrides)) {
+      if (baseMap.has(id)) continue;
+      if (!override.name || !(typeof override.price === "number" && override.price > 0)) continue;
+      const images = override.images && override.images.length ? override.images : undefined;
+      result.push({
+        id,
+        name: override.name,
+        price: override.price,
+        category: override.category || CATEGORIES[0],
+        emoji: override.emoji || "📦",
+        unit: override.unit || "dona",
+        barcode: override.barcode || "",
+        image: (images && images[0]) || override.image,
+        images,
+      });
+    }
+    return result;
+  }, [overrides]);
 
   return { products, overrides, sync, error };
 }

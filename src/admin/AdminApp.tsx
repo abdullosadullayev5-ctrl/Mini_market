@@ -1,9 +1,11 @@
 import { useMemo, useRef, useState } from "react";
 import type { ChangeEvent, FormEvent } from "react";
+import type { Product } from "../types";
+import ImageLightbox from "../components/ImageLightbox";
 import { CATEGORIES } from "../data";
 import { useProducts } from "../catalog";
 import { fmt } from "../format";
-import { describeError, saveImage, savePrice } from "./ops";
+import { describeError, saveImage, savePrice, uploadImage, saveFields } from "./ops";
 
 // Admin panel PIN kodi (kerak bo'lsa shu yerda o'zgartiring)
 const PIN = "1234";
@@ -26,8 +28,114 @@ export default function AdminApp() {
   const [category, setCategory] = useState(CATEGORIES[0]);
   const [drafts, setDrafts] = useState<Record<string, string>>({});
   const [notes, setNotes] = useState<Record<string, Note>>({});
+  const [zoom, setZoom] = useState<{ src: string; images?: string[]; alt: string } | null>(null);
   const fileRef = useRef<HTMLInputElement>(null);
+  const editFileRef = useRef<HTMLInputElement>(null);
   const targetRef = useRef("");
+
+  const [draft, setDraft] = useState<{
+    id: string;
+    name: string;
+    price: string;
+    category: string;
+    emoji: string;
+    unit: string;
+    barcode: string;
+    images: string[];
+  } | null>(null);
+  const [isNew, setIsNew] = useState(false);
+  const [editBusy, setEditBusy] = useState(false);
+  const [editNote, setEditNote] = useState("");
+
+  const openEdit = (p: Product) => {
+    setIsNew(false);
+    setDraft({
+      id: p.id,
+      name: p.name,
+      price: String(p.price),
+      category: p.category,
+      emoji: p.emoji,
+      unit: p.unit,
+      barcode: p.barcode,
+      images: p.images ? [...p.images] : p.image ? [p.image] : [],
+    });
+    setEditNote("");
+  };
+  const openNew = () => {
+    setIsNew(true);
+    setDraft({
+      id: "",
+      name: "",
+      price: "",
+      category: CATEGORIES[1] ?? CATEGORIES[0],
+      emoji: "📦",
+      unit: "dona",
+      barcode: "",
+      images: [],
+    });
+    setEditNote("");
+  };
+  const closeEdit = () => {
+    setDraft(null);
+    setEditNote("");
+  };
+
+  const saveEdit = async () => {
+    if (!draft) return;
+    const price = Number(draft.price.replace(/\D/g, ""));
+    if (!draft.name.trim()) {
+      setEditNote("Nom bo'sh bo'lmasin.");
+      return;
+    }
+    if (!Number.isFinite(price) || price <= 0) {
+      setEditNote("Narx 0 dan katta bo'lishi kerak.");
+      return;
+    }
+    setEditBusy(true);
+    setEditNote("Saqlanmoqda…");
+    try {
+      const id = isNew ? `p${Date.now()}` : draft.id;
+      await saveFields(id, {
+        name: draft.name.trim(),
+        price,
+        category: draft.category,
+        emoji: draft.emoji || "📦",
+        unit: draft.unit || "dona",
+        barcode: draft.barcode.trim(),
+        images: draft.images,
+        image: draft.images[0] ?? null,
+      });
+      setEditNote("Saqlandi ✓");
+      setTimeout(() => closeEdit(), 500);
+    } catch (e) {
+      setEditNote(describeError(e));
+    } finally {
+      setEditBusy(false);
+    }
+  };
+
+  const onEditFile = async (e: ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    e.target.value = "";
+    if (!file || !draft) return;
+    if (draft.images.length >= 5) {
+      setEditNote("5 tagacha rasm qo'shish mumkin.");
+      return;
+    }
+    setEditBusy(true);
+    setEditNote("Rasm yuklanmoqda…");
+    try {
+      const url = await uploadImage(draft.id || "new", file);
+      setDraft((d) => (d ? { ...d, images: [...d.images, url] } : d));
+      setEditNote("Rasm qo'shildi ✓");
+    } catch (err) {
+      setEditNote(describeError(err));
+    } finally {
+      setEditBusy(false);
+    }
+  };
+  const removeEditImage = (i: number) =>
+    setDraft((d) => (d ? { ...d, images: d.images.filter((_, idx) => idx !== i) } : d));
 
   const list = useMemo(() => {
     const q = query.trim().toLowerCase();
@@ -169,13 +277,18 @@ export default function AdminApp() {
       )}
 
       <div className="admin-tools">
-        <div className="search admin-search">
-          <span>⌕</span>
-          <input
-            value={query}
-            onChange={(e) => setQuery(e.target.value)}
-            placeholder="Mahsulot yoki shtrix-kod…"
-          />
+        <div className="admin-tools-row" style={{ display: "flex", justifyContent: "space-between", gap: 10, alignItems: "center", flexWrap: "wrap" }}>
+          <div className="search admin-search" style={{ flex: 1 }}>
+            <span>⌕</span>
+            <input
+              value={query}
+              onChange={(e) => setQuery(e.target.value)}
+              placeholder="Mahsulot yoki shtrix-kod…"
+            />
+          </div>
+          <button className="admin-save" onClick={openNew} style={{ height: 42, padding: "0 16px", whiteSpace: "nowrap" }}>
+            + Yangi mahsulot
+          </button>
         </div>
         <div className="categories admin-cats">
           {CATEGORIES.map((c) => (
@@ -211,9 +324,10 @@ export default function AdminApp() {
             <li key={p.id} className="admin-row">
               <button
                 className="admin-thumb"
-                onClick={() => pickImage(p.id)}
-                title="Rasmni almashtirish"
-                aria-label={`${p.name} rasmini almashtirish`}
+                onClick={() => (p.image ? setZoom({ src: p.image, images: p.images, alt: p.name }) : pickImage(p.id))}
+                title={p.image ? "Rasmni kattalashtirish" : "Rasmni almashtirish"}
+                aria-label={`${p.name} rasmini ${p.image ? "kattalashtirish" : "almashtirish"}`}
+                style={p.image ? { cursor: "zoom-in" } : undefined}
               >
                 {p.image ? <img src={p.image} alt={p.name} loading="lazy" /> : <span>{p.emoji}</span>}
                 <span className="admin-thumb-ico">📷</span>
@@ -251,6 +365,9 @@ export default function AdminApp() {
                   <button className="admin-img-btn" onClick={() => pickImage(p.id)} disabled={busy}>
                     Rasmni almashtirish
                   </button>
+                  <button className="admin-img-btn" onClick={() => openEdit(p)} disabled={busy}>
+                    ✎ Tahrirlash
+                  </button>
                   <span className="admin-old">hozir: {fmt(p.price)} so'm</span>
                 </div>
                 {note && <p className={`admin-msg ${note.kind}`}>{note.text}</p>}
@@ -260,6 +377,173 @@ export default function AdminApp() {
         })}
       </ul>
       {list.length === 0 && <p className="empty-note">Mahsulot topilmadi.</p>}
+      {zoom && <ImageLightbox images={zoom.images && zoom.images.length ? zoom.images : [zoom.src]} alt={zoom.alt} onClose={() => setZoom(null)} />}
+
+      {draft && (
+        <div className="modal-backdrop" onClick={closeEdit}>
+          <div className="modal" onClick={(e) => e.stopPropagation()} style={{ maxWidth: 520 }}>
+            <div className="modal-head">
+              <div>
+                <p className="eyebrow">{isNew ? "Yangi mahsulot" : "Tahrirlash"}</p>
+                <h2 style={{ fontSize: 20 }}>{isNew ? "Qo'shish" : draft.name}</h2>
+              </div>
+              <button className="icon-btn" onClick={closeEdit} aria-label="Yopish">
+                ×
+              </button>
+            </div>
+
+            <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
+              <label style={{ fontSize: 12, color: "var(--muted)" }}>Nom</label>
+              <input
+                value={draft.name}
+                onChange={(e) => setDraft((d) => (d ? { ...d, name: e.target.value } : d))}
+                placeholder="Mahsulot nomi"
+                style={{ background: "var(--bg-2)", border: "1px solid var(--line)", borderRadius: 12, padding: "11px 12px", color: "var(--text)", fontSize: 14 }}
+              />
+
+              <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 10 }}>
+                <div style={{ display: "flex", flexDirection: "column", gap: 6 }}>
+                  <label style={{ fontSize: 12, color: "var(--muted)" }}>Narx (so'm)</label>
+                  <input
+                    value={draft.price}
+                    onChange={(e) => setDraft((d) => (d ? { ...d, price: e.target.value.replace(/\D/g, "") } : d))}
+                    inputMode="numeric"
+                    placeholder="0"
+                    style={{ background: "var(--bg-2)", border: "1px solid var(--line)", borderRadius: 12, padding: "11px 12px", color: "var(--text)", fontSize: 14 }}
+                  />
+                </div>
+                <div style={{ display: "flex", flexDirection: "column", gap: 6 }}>
+                  <label style={{ fontSize: 12, color: "var(--muted)" }}>Birlik</label>
+                  <input
+                    value={draft.unit}
+                    onChange={(e) => setDraft((d) => (d ? { ...d, unit: e.target.value } : d))}
+                    placeholder="dona"
+                    style={{ background: "var(--bg-2)", border: "1px solid var(--line)", borderRadius: 12, padding: "11px 12px", color: "var(--text)", fontSize: 14 }}
+                  />
+                </div>
+              </div>
+
+              <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 10 }}>
+                <div style={{ display: "flex", flexDirection: "column", gap: 6 }}>
+                  <label style={{ fontSize: 12, color: "var(--muted)" }}>Kategoriya</label>
+                  <select
+                    value={draft.category}
+                    onChange={(e) => setDraft((d) => (d ? { ...d, category: e.target.value } : d))}
+                    style={{ background: "var(--bg-2)", border: "1px solid var(--line)", borderRadius: 12, padding: "11px 12px", color: "var(--text)", fontSize: 14 }}
+                  >
+                    {CATEGORIES.filter((c) => c !== "Hammasi").map((c) => (
+                      <option key={c} value={c}>
+                        {c}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+                <div style={{ display: "flex", flexDirection: "column", gap: 6 }}>
+                  <label style={{ fontSize: 12, color: "var(--muted)" }}>Emoji</label>
+                  <input
+                    value={draft.emoji}
+                    onChange={(e) => setDraft((d) => (d ? { ...d, emoji: e.target.value } : d))}
+                    placeholder="📦"
+                    style={{ background: "var(--bg-2)", border: "1px solid var(--line)", borderRadius: 12, padding: "11px 12px", color: "var(--text)", fontSize: 14 }}
+                  />
+                </div>
+              </div>
+
+              <div style={{ display: "flex", flexDirection: "column", gap: 6 }}>
+                <label style={{ fontSize: 12, color: "var(--muted)" }}>Shtrix-kod</label>
+                <input
+                  value={draft.barcode}
+                  onChange={(e) => setDraft((d) => (d ? { ...d, barcode: e.target.value } : d))}
+                  placeholder="205..."
+                  style={{ background: "var(--bg-2)", border: "1px solid var(--line)", borderRadius: 12, padding: "11px 12px", color: "var(--text)", fontSize: 14, fontFamily: "ui-monospace, monospace" }}
+                />
+              </div>
+
+              <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
+                <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
+                  <label style={{ fontSize: 12, color: "var(--muted)" }}>Rasmlar (5 tagacha)</label>
+                  <button
+                    className="admin-img-btn"
+                    onClick={() => editFileRef.current?.click()}
+                    disabled={editBusy || draft.images.length >= 5}
+                  >
+                    + Rasm qo'shish
+                  </button>
+                </div>
+                <input ref={editFileRef} type="file" accept="image/*" capture="environment" onChange={onEditFile} hidden />
+                <div style={{ display: "grid", gridTemplateColumns: "repeat(5, 1fr)", gap: 8 }}>
+                  {Array.from({ length: 5 }).map((_, i) => {
+                    const src = draft.images[i];
+                    return (
+                      <div
+                        key={i}
+                        style={{
+                          aspectRatio: "1 / 1",
+                          borderRadius: 12,
+                          background: "#fff",
+                          border: "1px solid var(--line)",
+                          overflow: "hidden",
+                          display: "grid",
+                          placeItems: "center",
+                          position: "relative",
+                          cursor: src ? "zoom-in" : "default",
+                        }}
+                        onClick={() => {
+                          if (src) setZoom({ src, images: draft.images, alt: draft.name });
+                        }}
+                      >
+                        {src ? (
+                          <>
+                            <img src={src} alt={draft.name} style={{ width: "100%", height: "100%", objectFit: "contain" }} />
+                            <button
+                              type="button"
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                removeEditImage(i);
+                              }}
+                              style={{
+                                position: "absolute",
+                                top: 4,
+                                right: 4,
+                                width: 20,
+                                height: 20,
+                                borderRadius: "50%",
+                                background: "rgba(0,0,0,0.6)",
+                                color: "#fff",
+                                fontSize: 12,
+                                lineHeight: 1,
+                                border: "none",
+                              }}
+                              aria-label="Rasmni o'chirish"
+                            >
+                              ×
+                            </button>
+                          </>
+                        ) : (
+                          <span style={{ color: "#999", fontSize: 22 }}>+</span>
+                        )}
+                      </div>
+                    );
+                  })}
+                </div>
+              </div>
+
+              {editNote && (
+                <p className={`admin-msg ${editNote.includes("✓") ? "ok" : editNote.includes("…") ? "busy" : "err"}`}>{editNote}</p>
+              )}
+
+              <div style={{ display: "flex", gap: 10, marginTop: 6 }}>
+                <button className="admin-save" onClick={saveEdit} disabled={editBusy} style={{ flex: 1 }}>
+                  {editBusy ? "Saqlanmoqda…" : "Saqlash"}
+                </button>
+                <button className="ghost-btn" onClick={closeEdit} disabled={editBusy}>
+                  Bekor qilish
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }
