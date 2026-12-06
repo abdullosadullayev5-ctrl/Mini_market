@@ -8,7 +8,7 @@ import { fmt } from "../format";
 import { describeError, saveImage, savePrice, uploadImage, saveFields } from "./ops";
 
 // Admin panel PIN kodi (kerak bo'lsa shu yerda o'zgartiring)
-const PIN = "1234";
+const PIN = "7007";
 const SESSION_KEY = "kassa.admin.ok";
 
 type Note = { kind: "ok" | "err" | "busy"; text: string };

@@ -14,7 +14,7 @@ bun run build    # tsc -b && vite build
 ## Admin panel
 
 - Manzil: `/#admin` (yoki kassa sarlavhasidagi **⚙ Admin** tugmasi)
-- PIN: `1234` — `src/admin/AdminApp.tsx` ichida o'zgartiriladi
+- PIN: `7007` — `src/admin/AdminApp.tsx` ichida o'zgartiriladi
 - Narx va rasm o'zgarishlari Firebase Realtime Database'ga yoziladi va kassada darhol ko'rinadi.
   Rasm avval Firebase Storage'ga yuklanadi; Storage sozlanmagan bo'lsa bazaning o'ziga saqlanadi.
 - `src/firebase.ts` — Firebase loyihasi sozlamalari.
