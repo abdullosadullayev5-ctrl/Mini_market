@@ -13,6 +13,8 @@ export type ProductOverride = {
   unit?: string;
   emoji?: string;
   barcode?: string;
+  /** Admin panelda o'chirilgan mahsulot kassada ko'rinmaydi */
+  deleted?: boolean;
 };
 
 export type SyncState = "connecting" | "ready" | "error";
@@ -62,7 +64,7 @@ export function useProducts() {
 
   const products = useMemo<Product[]>(() => {
     const baseMap = new Map(PRODUCTS.map((p) => [p.id, p]));
-    const result: Product[] = PRODUCTS.map((p) => {
+    const result: Product[] = PRODUCTS.filter((p) => !overrides[p.id]?.deleted).map((p) => {
       const override = overrides[p.id];
       if (!override) {
         return { ...p, image: PRODUCT_IMAGES[p.id] };
@@ -86,6 +88,7 @@ export function useProducts() {
     // Yangi qo'shilgan mahsulotlar (base ro'yxatda yo'q)
     for (const [id, override] of Object.entries(overrides)) {
       if (baseMap.has(id)) continue;
+      if (override.deleted) continue;
       if (!override.name || !(typeof override.price === "number" && override.price > 0)) continue;
       const images = override.images && override.images.length ? override.images : undefined;
       result.push({

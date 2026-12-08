@@ -2,14 +2,15 @@ import { useMemo, useRef, useState } from "react";
 import type { ChangeEvent, FormEvent } from "react";
 import type { Product } from "../types";
 import ImageLightbox from "../components/ImageLightbox";
-import { CATEGORIES } from "../data";
+import { CATEGORIES, PRODUCTS } from "../data";
 import { useProducts } from "../catalog";
 import { fmt } from "../format";
-import { describeError, saveImage, savePrice, uploadImage, saveFields } from "./ops";
+import { describeError, saveImage, savePrice, uploadImage, saveFields, deleteProduct } from "./ops";
 
 // Admin panel PIN kodi (kerak bo'lsa shu yerda o'zgartiring)
 const PIN = "7007";
 const SESSION_KEY = "kassa.admin.ok";
+const BASE_IDS = new Set(PRODUCTS.map((p) => p.id));
 
 type Note = { kind: "ok" | "err" | "busy"; text: string };
 
@@ -46,6 +47,7 @@ export default function AdminApp() {
   const [isNew, setIsNew] = useState(false);
   const [editBusy, setEditBusy] = useState(false);
   const [editNote, setEditNote] = useState("");
+  const [listNote, setListNote] = useState("");
 
   const openEdit = (p: Product) => {
     setIsNew(false);
@@ -136,6 +138,24 @@ export default function AdminApp() {
   };
   const removeEditImage = (i: number) =>
     setDraft((d) => (d ? { ...d, images: d.images.filter((_, idx) => idx !== i) } : d));
+
+  const removeProduct = async (p: Product) => {
+    if (!confirm(`«${p.name}» o'chirilsinmi? Bu amalni qaytarish qiyin.`)) return;
+    setListNote("");
+    setNote(p.id, { kind: "busy", text: "O'chirilmoqda…" });
+    try {
+      await deleteProduct(p.id, BASE_IDS.has(p.id));
+      if (draft?.id === p.id) closeEdit();
+      setNotes((n) => {
+        const next = { ...n };
+        delete next[p.id];
+        return next;
+      });
+      setListNote(`«${p.name}» o'chirildi ✓`);
+    } catch (e) {
+      setNote(p.id, { kind: "err", text: describeError(e) });
+    }
+  };
 
   const list = useMemo(() => {
     const q = query.trim().toLowerCase();
@@ -312,6 +332,7 @@ export default function AdminApp() {
         hidden
       />
 
+      {listNote && <p className="admin-msg ok" style={{ marginBottom: 8 }}>{listNote}</p>}
       <ul className="admin-list">
         {list.map((p) => {
           const note = notes[p.id];
@@ -367,6 +388,9 @@ export default function AdminApp() {
                   </button>
                   <button className="admin-img-btn" onClick={() => openEdit(p)} disabled={busy}>
                     ✎ Tahrirlash
+                  </button>
+                  <button className="admin-del-btn" onClick={() => removeProduct(p)} disabled={busy}>
+                    🗑 O'chirish
                   </button>
                   <span className="admin-old">hozir: {fmt(p.price)} so'm</span>
                 </div>

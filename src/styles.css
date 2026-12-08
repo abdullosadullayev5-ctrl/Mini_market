@@ -1943,8 +1943,9 @@ input {
 .admin-row-foot {
   display: flex;
   align-items: center;
-  justify-content: space-between;
-  gap: 10px;
+  justify-content: flex-start;
+  flex-wrap: wrap;
+  gap: 8px;
 }
 
 .admin-img-btn {
@@ -1956,6 +1957,19 @@ input {
 }
 
 .admin-img-btn:disabled {
+  opacity: 0.45;
+}
+
+.admin-del-btn {
+  border: 1px solid rgba(255, 107, 107, 0.45);
+  color: var(--danger);
+  border-radius: 12px;
+  padding: 9px 12px;
+  font-size: 12.5px;
+  white-space: nowrap;
+}
+
+.admin-del-btn:disabled {
   opacity: 0.45;
 }
 

@@ -16,6 +16,21 @@ export async function saveFields(id: string, data: Record<string, unknown>) {
   await writeFields(id, data as Partial<ProductOverride>);
 }
 
+/**
+ * Mahsulotni o'chiradi.
+ * Yangi qo'shilgan mahsulot bazadan butunlay o'chadi; standart katalogdagi
+ * mahsulot esa `deleted` belgisi bilan yashiriladi (ma'lumoti yo'qolmaydi).
+ */
+export async function deleteProduct(id: string, isBase: boolean) {
+  const { db } = await import("../firebase");
+  const { ref, remove, update } = await import("firebase/database");
+  if (isBase) {
+    await update(ref(db, `products/${id}`), { deleted: true, updatedAt: Date.now() });
+    return;
+  }
+  await remove(ref(db, `products/${id}`));
+}
+
 /** Telefonda olingan katta rasmni kassa uchun ixcham JPEG qiladi */
 async function compress(file: File) {
   const url = URL.createObjectURL(file);
