@@ -13,10 +13,21 @@ export default function ProductCard({ product, qty, onAdd }: Props) {
   const photo = product.image;
   const [broken, setBroken] = useState(false);
   const [zoomOpen, setZoomOpen] = useState(false);
+  const tracked = typeof product.stock === "number";
+  const stock = product.stock ?? 0;
+  const out = tracked && stock <= 0;
 
   return (
-    <button className={`product-card${qty > 0 ? " is-active" : ""}`} onClick={() => onAdd(product)}>
+    <button
+      className={`product-card${qty > 0 ? " is-active" : ""}${out ? " is-out" : ""}`}
+      onClick={() => onAdd(product)}
+    >
       {qty > 0 && <span className="product-badge">{qty}</span>}
+      {tracked && (
+        <span className={`product-stock${out ? " is-out" : stock <= 5 ? " is-low" : ""}`}>
+          {out ? "Tugadi" : `Qoldi: ${stock}`}
+        </span>
+      )}
       <span
         className="product-photo"
         onClick={(e) => {

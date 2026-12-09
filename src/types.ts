@@ -10,6 +10,8 @@ export type Product = {
   image?: string;
   /** Mahsulot rasmlari (5 tagacha) */
   images?: string[];
+  /** Ombordagi qoldiq. Belgilanmasa — soni hisoblanmaydi (cheksiz) */
+  stock?: number;
 };
 
 export type CartLine = {

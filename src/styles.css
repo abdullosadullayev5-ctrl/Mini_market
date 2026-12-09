@@ -2126,3 +2126,61 @@ input {
   opacity: 0.7;
   word-break: break-word;
 }
+
+/* ---------- Qoldiq (stock) ---------- */
+.product-card.is-out {
+  opacity: 0.6;
+}
+
+.product-stock {
+  position: absolute;
+  top: 8px;
+  left: 8px;
+  z-index: 2;
+  padding: 3px 8px;
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 600;
+  background: rgba(120, 200, 140, 0.16);
+  color: var(--green);
+  border: 1px solid rgba(120, 200, 140, 0.35);
+}
+
+.product-stock.is-low {
+  background: rgba(232, 195, 122, 0.16);
+  color: var(--gold);
+  border-color: rgba(232, 195, 122, 0.4);
+}
+
+.product-stock.is-out {
+  background: rgba(255, 107, 107, 0.16);
+  color: var(--danger);
+  border-color: rgba(255, 107, 107, 0.4);
+}
+
+.stock-toast {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 12px;
+  padding: 11px 14px;
+  border-radius: 14px;
+  font-size: 13px;
+  background: rgba(255, 107, 107, 0.12);
+  border: 1px solid rgba(255, 107, 107, 0.4);
+  color: var(--danger);
+}
+
+.admin-stock-row {
+  margin-top: 6px;
+}
+
+.admin-stock-label {
+  font-size: 12px;
+  color: var(--muted);
+  white-space: nowrap;
+}
+
+.admin-old.is-out {
+  color: var(--danger);
+}

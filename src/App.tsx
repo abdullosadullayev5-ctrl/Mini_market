@@ -8,6 +8,7 @@ import ProductCard from "./components/ProductCard";
 import CartPanel from "./components/CartPanel";
 import PaymentModal from "./components/PaymentModal";
 import ReceiptModal from "./components/ReceiptModal";
+import { takeFromStock } from "./stock";
 
 const ScannerModal = lazy(() => import("./components/ScannerModal"));
 
@@ -24,7 +25,15 @@ function Cashier() {
   const [code, setCode] = useState("");
   const [scan, setScan] = useState<{ ok: boolean; product?: Product; text?: string } | null>(null);
   const [cameraOpen, setCameraOpen] = useState(false);
+  const [toast, setToast] = useState("");
   const scanRef = useRef<HTMLInputElement>(null);
+
+  // Qoldiq haqidagi ogohlantirish 4 soniyadan keyin o'chadi
+  useEffect(() => {
+    if (!toast) return;
+    const t = setTimeout(() => setToast(""), 4000);
+    return () => clearTimeout(t);
+  }, [toast]);
 
   useEffect(() => {
     const t = setInterval(() => setNow(new Date()), 1000);
@@ -65,7 +74,20 @@ function Cashier() {
   const count = cart.reduce((s, l) => s + l.qty, 0);
   const qtyOf = (id: string) => cart.find((l) => l.product.id === id)?.qty ?? 0;
 
-  const addProduct = (product: Product) => {
+  const stockOf = (id: string) => catalog.find((p) => p.id === id)?.stock;
+
+  const stockWarning = (name: string, stock: number, unit: string) =>
+    stock <= 0
+      ? `«${name}» tugadi — qoldiq yo'q.`
+      : `«${name}» qoldi ${stock} ${unit}. Ko'proq qo'shib bo'lmaydi.`;
+
+  // Qoldiq bor bo'lsa savatga qo'shadi; tugagan bo'lsa ogohlantiradi
+  const addProduct = (product: Product): boolean => {
+    const stock = stockOf(product.id);
+    if (typeof stock === "number" && qtyOf(product.id) + 1 > stock) {
+      setToast(stockWarning(product.name, stock, product.unit));
+      return false;
+    }
     setCart((prev) => {
       const found = prev.find((l) => l.product.id === product.id);
       if (found) {
@@ -73,13 +95,21 @@ function Cashier() {
       }
       return [...prev, { product, qty: 1 }];
     });
+    return true;
   };
 
   const setQty = (id: string, qty: number) => {
+    const stock = stockOf(id);
+    let next = qty;
+    if (next > 0 && typeof stock === "number" && next > stock) {
+      next = stock;
+      const line = cart.find((l) => l.product.id === id);
+      setToast(stockWarning(line?.product.name ?? "Mahsulot", stock, line?.product.unit ?? "dona"));
+    }
     setCart((prev) =>
-      qty <= 0
+      next <= 0
         ? prev.filter((l) => l.product.id !== id)
-        : prev.map((l) => (l.product.id === id ? { ...l, qty } : l))
+        : prev.map((l) => (l.product.id === id ? { ...l, qty: next } : l))
     );
   };
 
@@ -91,9 +121,9 @@ function Cashier() {
       (p) => p.barcode === value || p.id.toLowerCase() === value.toLowerCase()
     );
     if (found) {
-      addProduct(found);
-      setScan({ ok: true, product: found });
-      return true;
+      const added = addProduct(found);
+      setScan(added ? { ok: true, product: found } : null);
+      return added;
     }
     setScan({ ok: false, text: value });
     return false;
@@ -128,6 +158,12 @@ function Cashier() {
       change: Math.max(cash - total, 0),
       method,
     };
+    // Qoldiq hisoblanadigan mahsulotlardan sotilgan soni ayiriladi
+    void takeFromStock(
+      cart
+        .filter((l) => typeof l.product.stock === "number")
+        .map((l) => ({ id: l.product.id, qty: l.qty }))
+    );
     setReceipt(sale);
     setTodayTotal((v) => v + total);
     setSalesCount((v) => v + 1);
@@ -174,6 +210,12 @@ function Cashier() {
 
       <main className="layout">
         <section className="catalog">
+          {toast && (
+            <div className="stock-toast" role="status">
+              <span aria-hidden>⚠</span>
+              {toast}
+            </div>
+          )}
           <div className="scan-box">
             <span className="scan-beam" aria-hidden />
             <div className="scan-field">

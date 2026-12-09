@@ -13,6 +13,8 @@ export type ProductOverride = {
   unit?: string;
   emoji?: string;
   barcode?: string;
+  /** Ombordagi qoldiq */
+  stock?: number;
   /** Admin panelda o'chirilgan mahsulot kassada ko'rinmaydi */
   deleted?: boolean;
 };
@@ -80,6 +82,7 @@ export function useProducts() {
         unit: override.unit || p.unit,
         emoji: override.emoji || p.emoji,
         barcode: override.barcode || p.barcode,
+        stock: typeof override.stock === "number" ? override.stock : p.stock,
         image: (images && images[0]) || override.image || PRODUCT_IMAGES[p.id],
         images,
       };
@@ -99,6 +102,7 @@ export function useProducts() {
         emoji: override.emoji || "📦",
         unit: override.unit || "dona",
         barcode: override.barcode || "",
+        stock: typeof override.stock === "number" ? override.stock : undefined,
         image: (images && images[0]) || override.image,
         images,
       });

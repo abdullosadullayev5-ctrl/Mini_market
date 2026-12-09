@@ -28,6 +28,7 @@ export default function AdminApp() {
   const [query, setQuery] = useState("");
   const [category, setCategory] = useState(CATEGORIES[0]);
   const [drafts, setDrafts] = useState<Record<string, string>>({});
+  const [stockDrafts, setStockDrafts] = useState<Record<string, string>>({});
   const [notes, setNotes] = useState<Record<string, Note>>({});
   const [zoom, setZoom] = useState<{ src: string; images?: string[]; alt: string } | null>(null);
   const fileRef = useRef<HTMLInputElement>(null);
@@ -43,6 +44,7 @@ export default function AdminApp() {
     unit: string;
     barcode: string;
     images: string[];
+    stock: string;
   } | null>(null);
   const [isNew, setIsNew] = useState(false);
   const [editBusy, setEditBusy] = useState(false);
@@ -60,6 +62,7 @@ export default function AdminApp() {
       unit: p.unit,
       barcode: p.barcode,
       images: p.images ? [...p.images] : p.image ? [p.image] : [],
+      stock: typeof p.stock === "number" ? String(p.stock) : "",
     });
     setEditNote("");
   };
@@ -74,6 +77,7 @@ export default function AdminApp() {
       unit: "dona",
       barcode: "",
       images: [],
+      stock: "",
     });
     setEditNote("");
   };
@@ -106,6 +110,7 @@ export default function AdminApp() {
         barcode: draft.barcode.trim(),
         images: draft.images,
         image: draft.images[0] ?? null,
+        stock: draft.stock.trim() === "" ? null : Number(draft.stock.replace(/\D/g, "")),
       });
       setEditNote("Saqlandi ✓");
       setTimeout(() => closeEdit(), 500);
@@ -203,6 +208,26 @@ export default function AdminApp() {
       setNote(id, { kind: "ok", text: "Narx saqlandi ✓" });
     } catch (e) {
       setNote(id, { kind: "err", text: describeError(e) });
+    }
+  };
+
+  const commitStock = async (p: Product) => {
+    const raw = (stockDrafts[p.id] ?? (typeof p.stock === "number" ? String(p.stock) : "")).trim();
+    const value = raw === "" ? null : Number(raw.replace(/\D/g, ""));
+    setNote(p.id, { kind: "busy", text: "Saqlanmoqda…" });
+    try {
+      await saveFields(p.id, { stock: value });
+      setStockDrafts((d) => {
+        const next = { ...d };
+        delete next[p.id];
+        return next;
+      });
+      setNote(p.id, {
+        kind: "ok",
+        text: value === null ? "Qoldiq hisoblanmaydi ✓" : `Qoldiq: ${value} ✓`,
+      });
+    } catch (e) {
+      setNote(p.id, { kind: "err", text: describeError(e) });
     }
   };
 
@@ -337,6 +362,9 @@ export default function AdminApp() {
         {list.map((p) => {
           const note = notes[p.id];
           const draft = drafts[p.id];
+          const sDraft = stockDrafts[p.id];
+          const stockShown = sDraft ?? (typeof p.stock === "number" ? String(p.stock) : "");
+          const stockChanged = sDraft !== undefined && sDraft !== (typeof p.stock === "number" ? String(p.stock) : "");
           const shown = draft ?? String(p.price);
           const value = Number(shown.replace(/\D/g, ""));
           const changed = Number.isFinite(value) && value > 0 && value !== p.price;
@@ -381,6 +409,37 @@ export default function AdminApp() {
                   >
                     Saqlash
                   </button>
+                </div>
+
+                <div className="admin-price-row admin-stock-row">
+                  <span className="admin-stock-label">Nechta bor</span>
+                  <input
+                    value={stockShown}
+                    onChange={(e) =>
+                      setStockDrafts((d) => ({ ...d, [p.id]: e.target.value.replace(/\D/g, "") }))
+                    }
+                    onKeyDown={(e) => {
+                      if (e.key === "Enter") commitStock(p);
+                    }}
+                    inputMode="numeric"
+                    placeholder="cheksiz"
+                    aria-label={`${p.name} qoldig'i`}
+                  />
+                  <span className="admin-cur">{p.unit}</span>
+                  <button
+                    className="admin-save"
+                    onClick={() => commitStock(p)}
+                    disabled={busy || !stockChanged}
+                  >
+                    Saqlash
+                  </button>
+                  <span className={`admin-old${typeof p.stock === "number" && p.stock <= 5 ? " is-out" : ""}`}>
+                    {typeof p.stock === "number"
+                      ? p.stock > 0
+                        ? `qoldi: ${p.stock}`
+                        : "tugadi"
+                      : "hisoblanmaydi"}
+                  </span>
                 </div>
                 <div className="admin-row-foot">
                   <button className="admin-img-btn" onClick={() => pickImage(p.id)} disabled={busy}>
@@ -480,6 +539,17 @@ export default function AdminApp() {
                   onChange={(e) => setDraft((d) => (d ? { ...d, barcode: e.target.value } : d))}
                   placeholder="205..."
                   style={{ background: "var(--bg-2)", border: "1px solid var(--line)", borderRadius: 12, padding: "11px 12px", color: "var(--text)", fontSize: 14, fontFamily: "ui-monospace, monospace" }}
+                />
+              </div>
+
+              <div style={{ display: "flex", flexDirection: "column", gap: 6 }}>
+                <label style={{ fontSize: 12, color: "var(--muted)" }}>Nechta bor (qoldiq)</label>
+                <input
+                  value={draft.stock}
+                  onChange={(e) => setDraft((d) => (d ? { ...d, stock: e.target.value.replace(/\D/g, "") } : d))}
+                  inputMode="numeric"
+                  placeholder="Bo'sh qoldirsangiz — soni hisoblanmaydi"
+                  style={{ background: "var(--bg-2)", border: "1px solid var(--line)", borderRadius: 12, padding: "11px 12px", color: "var(--text)", fontSize: 14 }}
                 />
               </div>
 
