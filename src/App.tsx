@@ -9,6 +9,7 @@ import CartPanel from "./components/CartPanel";
 import PaymentModal from "./components/PaymentModal";
 import ReceiptModal from "./components/ReceiptModal";
 import { takeFromStock } from "./stock";
+import Snowfall from "./components/Snowfall";
 
 const ScannerModal = lazy(() => import("./components/ScannerModal"));
 
@@ -379,5 +380,10 @@ function useHashRoute() {
 
 export default function App() {
   const route = useHashRoute();
-  return route.startsWith("#admin") ? <AdminApp /> : <Cashier />;
+  return (
+    <>
+      <Snowfall />
+      {route.startsWith("#admin") ? <AdminApp /> : <Cashier />}
+    </>
+  );
 }

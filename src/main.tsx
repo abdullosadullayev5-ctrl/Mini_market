@@ -8,3 +8,13 @@ ReactDOM.createRoot(document.getElementById("root")!).render(
     <App />
   </React.StrictMode>
 );
+
+// Qishki yuklanish ekranini yumshoq o'chirish (rAF fonda to'xtaydi, shuning uchun taymer)
+const boot = document.getElementById("boot");
+if (boot) {
+  boot.style.pointerEvents = "none";
+  setTimeout(() => {
+    boot.classList.add("is-done");
+    setTimeout(() => boot.remove(), 400);
+  }, 120);
+}

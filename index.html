@@ -10,8 +10,119 @@
       href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Playfair+Display:wght@600;700&display=swap"
       rel="stylesheet"
     />
+    <style>
+      /* Qishki yuklanish ekrani (React yuklanguncha ko'rinadi) */
+      #boot {
+        position: fixed;
+        inset: 0;
+        z-index: 100;
+        display: grid;
+        place-items: center;
+        gap: 0;
+        background:
+          radial-gradient(900px 500px at 50% -10%, rgba(150, 205, 255, 0.14), transparent 65%),
+          #050a14;
+        color: #eef5ff;
+        font-family: "Inter", system-ui, -apple-system, sans-serif;
+        transition: opacity 0.35s ease;
+      }
+      #boot.is-done {
+        opacity: 0;
+        pointer-events: none;
+      }
+      .boot-box {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 14px;
+        text-align: center;
+      }
+      .boot-hat {
+        width: 116px;
+        height: 116px;
+        animation: hat-bob 2.2s ease-in-out infinite;
+        filter: drop-shadow(0 18px 26px rgba(120, 190, 255, 0.28));
+      }
+      .boot-title {
+        margin: 0;
+        font-family: "Playfair Display", serif;
+        font-size: 19px;
+        letter-spacing: 0.14em;
+      }
+      .boot-sub {
+        margin: 0;
+        font-size: 13px;
+        color: #8fa4c0;
+      }
+      .boot-snow {
+        display: flex;
+        gap: 10px;
+        margin-top: 2px;
+        font-size: 13px;
+        color: #bfe0ff;
+      }
+      .boot-snow span {
+        animation: flake 1.2s ease-in-out infinite;
+      }
+      .boot-snow span:nth-child(2) {
+        animation-delay: 0.18s;
+      }
+      .boot-snow span:nth-child(3) {
+        animation-delay: 0.36s;
+      }
+      @keyframes hat-bob {
+        0%,
+        100% {
+          transform: translateY(0) rotate(-2deg);
+        }
+        50% {
+          transform: translateY(-10px) rotate(2deg);
+        }
+      }
+      @keyframes flake {
+        0%,
+        100% {
+          opacity: 0.25;
+          transform: translateY(0);
+        }
+        50% {
+          opacity: 1;
+          transform: translateY(-6px);
+        }
+      }
+      @media (prefers-reduced-motion: reduce) {
+        .boot-hat,
+        .boot-snow span {
+          animation: none;
+        }
+      }
+    </style>
   </head>
   <body>
+    <div id="boot">
+      <div class="boot-box">
+        <svg class="boot-hat" viewBox="0 0 120 120" role="img" aria-label="Qorbobo shapkasi">
+          <ellipse cx="54" cy="108" rx="34" ry="6" fill="rgba(150,205,255,0.18)" />
+          <!-- shapka konusi -->
+          <path
+            d="M20 84C20 48 44 22 78 16c16-3 24 8 16 18-14 17-20 32-24 50z"
+            fill="#e0393e"
+          />
+          <path d="M20 84C20 48 44 22 78 16c6-1 11 0 14 3-14 10-24 27-31 65z" fill="#c22b34" />
+          <!-- oq momiq tasma -->
+          <rect x="10" y="78" width="66" height="18" rx="9" fill="#f6f9ff" />
+          <rect x="10" y="78" width="66" height="18" rx="9" fill="rgba(150,205,255,0.22)" />
+          <!-- pompon -->
+          <circle cx="94" cy="30" r="11" fill="#f6f9ff" />
+          <circle cx="94" cy="30" r="11" fill="rgba(150,205,255,0.22)" />
+        </svg>
+        <h1 class="boot-title">KASSA · MINI MARKET</h1>
+        <p class="boot-sub">Qishki kassa yuklanmoqda…</p>
+        <div class="boot-snow" aria-hidden>
+          <span>❄</span><span>❄</span><span>❄</span>
+        </div>
+      </div>
+    </div>
     <div id="root"></div>
     <script type="module" src="/src/main.tsx"></script>
   </body>
