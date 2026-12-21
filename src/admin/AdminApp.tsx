@@ -2,6 +2,7 @@ import { useMemo, useRef, useState } from "react";
 import type { ChangeEvent, FormEvent } from "react";
 import type { Product } from "../types";
 import ImageLightbox from "../components/ImageLightbox";
+import ThemeToggle from "../components/ThemeToggle";
 import { CATEGORIES, PRODUCTS } from "../data";
 import { useProducts } from "../catalog";
 import { fmt } from "../format";
@@ -281,6 +282,7 @@ export default function AdminApp() {
               Kirish
             </button>
           </form>
+          <ThemeToggle />
           <a className="admin-back" href="#">
             ← Kassaga qaytish
           </a>
@@ -303,6 +305,7 @@ export default function AdminApp() {
             <i />
             {sync === "ready" ? "Ulangan" : sync === "error" ? "Aloqa yo'q" : "Ulanmoqda…"}
           </span>
+          <ThemeToggle />
           <a className="admin-back" href="#">
             Kassaga
           </a>

@@ -10,6 +10,7 @@ import PaymentModal from "./components/PaymentModal";
 import ReceiptModal from "./components/ReceiptModal";
 import { takeFromStock } from "./stock";
 import Snowfall from "./components/Snowfall";
+import ThemeToggle from "./components/ThemeToggle";
 
 const ScannerModal = lazy(() => import("./components/ScannerModal"));
 
@@ -203,6 +204,7 @@ function Cashier() {
               {now.toLocaleDateString("ru-RU", { day: "2-digit", month: "long" })}
             </span>
           </div>
+          <ThemeToggle />
           <a className="admin-link" href="#admin" title="Admin panel">
             ⚙ <span>Admin</span>
           </a>
